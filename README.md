@@ -13,16 +13,18 @@
 ## Стек
 
 - Python 3.13 - процедурная реализация алгоритмов
-- Java 25 + Spring Boot 4.0 (Maven) - объектно-ориентированная реализация, веб-приложение
+- Java 25 + JDBC (Maven) - объектно-ориентированная консольная реализация
 - PostgreSQL 17 - база данных
 
 ## Структура репозитория
 
-- `docs/models/` - модель бизнес-процесса в BPMN 2.0, логическая модель данных и блок-схемы алгоритмов (исходники и PNG)
+- `docs/models/` - BPMN, логическая и физическая модели данных, UML и блок-схемы (исходники и PNG)
 - `python/` - процедурная реализация (Python), запуск описан в `python/README.md`
-- `java/` - объектно-ориентированная реализация (Java, Spring Boot)
+- `java/planner/` - действующая Java-программа с JDBC и тестами; исходный каркас Spring Boot сохранен в `java/`
+- `db/` - создание схемы PostgreSQL, демонстрационные данные и проверочные запросы
+- `tests/test_cases.md` - протокол проверок КТ4
 - `compose.yaml` - PostgreSQL 17 в Docker
 
-## Консольная ООП-версия КТ3
+## Консольная ООП-версия КТ4
 
-Исходники и инструкция: [java/planner/README.md](java/planner/README.md). Сборка из корня репозитория: `mvn -f java/planner/pom.xml clean package`. Запуск из папки `java/planner`: `java -jar target/planner.jar`. Исходный каркас Spring Boot в `java/` сохранен для дальнейших этапов.
+Исходники и точная последовательность подготовки БД, сборки и запуска: [java/planner/README.md](java/planner/README.md). Программа использует PostgreSQL через DB_URL, DB_USER и DB_PASSWORD. Для полного прогона из java/planner включите KT4_DB_TESTS=true и выполните `mvn clean verify`. Для чтения сохраненных результатов после перезапуска: `java -jar target/planner.jar --list`.
