@@ -2,6 +2,8 @@ package com.mirea.freight.application;
 
 import com.mirea.freight.model.*;
 import com.mirea.freight.pricing.*;
+import com.mirea.freight.persistence.DbConfig;
+import java.sql.SQLException;
 import java.io.IOException;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
@@ -19,20 +21,34 @@ public final class ConsoleApp {
         catch (IOException | IllegalArgumentException e) {
             System.err.println("Ошибка входных данных: " + e.getMessage()); System.exit(1);
         }
+        catch (SQLException e) {
+            System.err.println("Ошибка БД (SQLSTATE " + e.getSQLState() + "): операция не выполнена");
+            System.exit(2);
+        }
     }
 
-    public void run(String[] args) throws IOException {
-        Path fleetPath = Path.of("data/fleet.json");
+    public void run(String[] args) throws IOException, SQLException {
         Path incomingPath = Path.of("data/incoming.json");
+        boolean list = false;
         for (int i = 0; i < args.length; i++) {
-            if (("--fleet".equals(args[i]) || "--incoming".equals(args[i])) && i + 1 < args.length) {
-                if ("--fleet".equals(args[i])) fleetPath = Path.of(args[++i]);
-                else incomingPath = Path.of(args[++i]);
-            } else throw new IllegalArgumentException("Использование: java -jar planner.jar [--fleet путь] [--incoming путь]");
+            if ("--incoming".equals(args[i]) && i + 1 < args.length) incomingPath = Path.of(args[++i]);
+            else if ("--list".equals(args[i]) && args.length == 1) list = true;
+            else throw new IllegalArgumentException("Использование: java -jar planner.jar [--incoming путь | --list]");
+        }
+        DatabasePlanner planner = new DatabasePlanner(DbConfig.fromEnvironment());
+        Fleet fleet = planner.readFleet();
+        if (list) {
+            for (Request request : fleet.requests()) {
+                System.out.println("Заявка № " + request.requestId() + ": " + request.status());
+            }
+            for (Trip trip : fleet.trips()) {
+                System.out.println("Рейс № " + trip.tripId() + ": заявка № " + trip.requestId()
+                        + ", автомобиль № " + trip.vehicleId() + ", стоимость "
+                        + String.format(Locale.ROOT, "%.2f", trip.cost()));
+            }
+            return;
         }
         JsonStore store = new JsonStore();
-        Fleet fleet = store.loadFleet(fleetPath);
-        Planner planner = new Planner(fleet,new StandardCostRule(),new DangerousCostRule());
         List<PlanningResult> results = new ArrayList<>();
         for (Request request : store.loadIncoming(incomingPath,fleet.bodyTypes())) {
             PlanningResult result = planner.process(request); results.add(result);
